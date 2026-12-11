@@ -1,8 +1,7 @@
 package model.board
 
-import DEBUG
+import core.DEBUG
 import model.board.Piece.*
-import model.board.Color.*
 import model.utils.BitBoard
 import model.utils.BitBoards
 import model.utils.FenString

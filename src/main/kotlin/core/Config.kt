@@ -1,3 +1,5 @@
+package core
+
 import model.ai.agents.Player
 import model.board.Color
 import model.utils.FenString

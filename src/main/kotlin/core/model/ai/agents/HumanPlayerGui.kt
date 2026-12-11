@@ -1,6 +1,6 @@
 package model.ai.agents
 
-import controller.Controller
+import core.controller.Controller
 import model.board.Color
 import model.game.ReadOnlyChessGame
 import model.matches.MatchMaker

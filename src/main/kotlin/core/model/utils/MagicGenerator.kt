@@ -5,7 +5,7 @@ import java.io.File
 import kotlin.random.Random
 import kotlin.random.nextULong
 import kotlin.system.exitProcess
-import Config
+import core.Config
 
 object MagicGenerator {
 val mgSliders = 2

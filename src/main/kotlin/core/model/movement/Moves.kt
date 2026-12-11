@@ -1,6 +1,6 @@
 package model.movement
 
-import DEBUG
+import core.DEBUG
 import model.board.Piece
 import model.board.Piece.Type
 import model.game.ReadOnlyChessGame

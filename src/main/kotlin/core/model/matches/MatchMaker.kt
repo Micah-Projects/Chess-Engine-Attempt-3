@@ -1,6 +1,7 @@
 package model.matches
 
 
+import core.Config
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -55,11 +56,11 @@ object MatchMaker {
 
     private fun matchLoop() {
         while (true) {
-            lastUpdateTime = System.nanoTime()// + Config.DELAY_TIME_NANOS
+            lastUpdateTime = System.nanoTime()// + core.Config.DELAY_TIME_NANOS
             Thread.sleep(Config.ENGINE_TICK_RATE)
             while (tasks.isNotEmpty()) tasks.poll()?.invoke() // run all pending tasks
             updateMatches()
-           //Thread.sleep(Config.ENGINE_TICK_RATE)
+           //Thread.sleep(core.Config.ENGINE_TICK_RATE)
         }
     }
 
@@ -175,8 +176,8 @@ object MatchMaker {
                     game.playMove(move)
                     val bonus = if (activeListener == lw) b1 else b2
                     activeListener.timeRemaining += bonus
-                   // val wtr = String.format("%.3f", lw.timeRemaining / Config.SECOND_NANOS.toDouble())
-                    //val btr = String.format("%.3f", lb.timeRemaining / Config.SECOND_NANOS.toDouble())
+                   // val wtr = String.format("%.3f", lw.timeRemaining / core.Config.SECOND_NANOS.toDouble())
+                    //val btr = String.format("%.3f", lb.timeRemaining / core.Config.SECOND_NANOS.toDouble())
                         //print(game.toFen() + "\r")
 
                     //print("Wtr: $wtr btr: $btr\n")

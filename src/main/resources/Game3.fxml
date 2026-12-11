@@ -10,7 +10,7 @@
 <?import javafx.scene.shape.Rectangle?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="view.GuiGame">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="700.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="core.view.GuiGame">
    <Rectangle arcHeight="5.0" arcWidth="5.0" fill="#1e334d" height="700.0" stroke="TRANSPARENT" strokeType="INSIDE" width="800.0" />
    <Label layoutX="14.0" layoutY="14.0" prefHeight="38.0" prefWidth="223.0" text="Chess Engine v3" textFill="WHITE">
       <font>

@@ -1,6 +1,7 @@
-package view
+package core.view
 
-import controller.Controller
+import core.Config
+import core.controller.Controller
 import javafx.application.Application
 import javafx.event.ActionEvent
 import javafx.fxml.FXML
@@ -11,7 +12,6 @@ import javafx.scene.Scene
 import javafx.stage.Stage
 import model.ai.agents.HumanPlayerGui
 import model.ai.agents.RandomMover
-import model.board.Color
 import model.utils.FenString
 
 import kotlin.jvm.javaClass

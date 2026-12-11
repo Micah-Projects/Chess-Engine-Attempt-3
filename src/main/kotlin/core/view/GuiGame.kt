@@ -1,5 +1,6 @@
-package view
-import controller.Controller
+package core.view
+import core.Config
+import core.controller.Controller
 import javafx.animation.AnimationTimer
 import javafx.event.ActionEvent
 import javafx.fxml.FXML
@@ -17,7 +18,6 @@ import javafx.stage.Stage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import model.ai.agents.RandomMover
 import model.board.Color
 import model.utils.Squares
 import model.board.Piece
@@ -212,8 +212,8 @@ class GuiGame  {
 //                val g = viewGame.clone()
 //                viewMatch(g)
 //                Controller.game = g
-//                val timew: Long = 300L * Config.SECOND_NANOS
-//                val timeb: Long = 300L * Config.SECOND_NANOS
+//                val timew: Long = 300L * core.Config.SECOND_NANOS
+//                val timeb: Long = 300L * core.Config.SECOND_NANOS
 //                val whiteBonus = 1_000_000L // 1 millis
 //                val blackBonus = 1_000_000L // 1 millis
 //                viewMatch = MatchMaker.Match(RandomMover(), RandomMover(), g, timew, timeb)

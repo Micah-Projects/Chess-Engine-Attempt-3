@@ -1,7 +1,9 @@
-package controller
+package core.controller
 
 import command.Command
 import command.PrintBoard
+import core.Config
+import javafx.application.Application
 import kotlinx.coroutines.*
 import kotlinx.coroutines.coroutineScope
 import model.ai.agents.HumanPlayerGui
@@ -22,8 +24,8 @@ import model.movement.BitBoardMoveGenerator
 import model.movement.Move
 import model.movement.MoveGenerator
 import model.utils.Stubs
-import view.GuiGame
-import view.GuiMenu
+import core.view.GuiGame
+import core.view.GuiMenu
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
@@ -57,7 +59,7 @@ object Controller {
     fun resetMetadata() {
         MatchMaker.stopMatches()
         GuiGame.viewMatch(Stubs.emptyMatch)
-        //GuiGame.orientation = Config.player1data.color
+        //GuiGame.orientation = core.Config.player1data.color
     }
 
     private fun getMatch(fenString: FenString? = null): MatchMaker.Match {
@@ -179,7 +181,7 @@ object Controller {
         var i = 0;
         while (guiMove == null && !GuiGame.viewMatch.isTerminated() && listener?.hasTime() ?: true ) {
             // doesn't need to poll super fast
-            //delay(Config.GUI_TICK_RATE / 1_000_000L)
+            //delay(core.Config.GUI_TICK_RATE / 1_000_000L)
 
 
 
@@ -268,7 +270,7 @@ object Controller {
         // testPerft5()
        // benchGenSpeed()
         MatchMaker.initMatchThread()
-        if (gui) thread(isDaemon = true) { javafx.application.Application.launch(GuiMenu::class.java) }
+        if (gui) thread(isDaemon = true) { Application.launch(GuiMenu::class.java) }
         while (true) {
             pollEvents()
             flushCommands()

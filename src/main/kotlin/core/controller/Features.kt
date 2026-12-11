@@ -1,4 +1,4 @@
-package controller
+package core.controller
 
 import model.matches.MatchMaker
 import model.movement.Move
