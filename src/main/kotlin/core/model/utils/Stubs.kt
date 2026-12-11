@@ -3,7 +3,6 @@ package model.utils
 import model.ai.agents.RandomMover
 import model.game.ChessGame
 import model.game.Game
-import model.game.GameStatus
 import model.matches.MatchMaker
 
 object Stubs {

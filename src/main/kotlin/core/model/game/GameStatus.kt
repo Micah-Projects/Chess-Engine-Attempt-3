@@ -18,5 +18,14 @@ enum class GameStatus(val id: Int) { // can add other things like repetition, in
 
     WIN_WHITE_TIMEOUT(4),
     WIN_BLACK_TIMEOUT(4);
+    companion object {
+
+        fun timeout(color: Color): GameStatus {
+            return when (color) {
+                Color.WHITE -> WIN_BLACK_TIMEOUT
+                Color.BLACK -> WIN_WHITE_TIMEOUT
+            }
+        }
+    }
 
 }
