@@ -1,5 +1,7 @@
 package controller
 
+import model.matches.MatchMaker
+import model.movement.Move
 import model.utils.square
 
 interface Features {
@@ -7,5 +9,6 @@ interface Features {
     fun startNewGame()
     fun printBoard()
     fun pollEvents()
+    fun awaitGuiMove(listener: MatchMaker.Listener? = null): Move?
 
 }

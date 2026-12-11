@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import model.ai.agents.HumanPlayerGui
 import model.board.Color
 import model.game.ChessGame
 import model.game.Game
@@ -52,18 +53,13 @@ object MatchMaker {
         do { sessionKey = Random.nextLong() } while (sessionKey == oldKey) // account for the small chance it's the same
     }
 
-    fun stopMatch(match: Match) {
-        tasks.add {
-            staleMatches.add(match)
-        }
-    }
-
     private fun matchLoop() {
         while (true) {
-            lastUpdateTime = System.nanoTime() + Config.DELAY_TIME_NANOS
+            lastUpdateTime = System.nanoTime()// + Config.DELAY_TIME_NANOS
+            Thread.sleep(Config.ENGINE_TICK_RATE)
             while (tasks.isNotEmpty()) tasks.poll()?.invoke() // run all pending tasks
             updateMatches()
-           // Thread.sleep(Config.ENGINE_TICK_RATE)
+           //Thread.sleep(Config.ENGINE_TICK_RATE)
         }
     }
 
@@ -71,13 +67,16 @@ object MatchMaker {
         val now = System.nanoTime()
         val dt = (now - lastUpdateTime)
         for (match in matchSchedule) {
-            if (match.activeListener.timed) {
-                match.activeListener.timeRemaining -= dt
+            val listener = match.activeListener
+            match.update()
+            if (listener.timed) {
+                listener.timeRemaining = (listener.timeRemaining - dt).coerceIn(0,Long.MAX_VALUE)
             }
             // println("${match.activeListener.timeRemaining}, ${match.getGame().turn}")
-            match.update()
 
-            if (isInvalidKey(match.sessionKey)) {
+
+            if (isInvalidKey(match.sessionKey) || !match.getGame().isOngoing()) {
+                match.stop()
                 staleMatches.add(match)
             }
         }
@@ -152,6 +151,11 @@ object MatchMaker {
         private val lw = MoveListener(t1)
         private val lb = MoveListener(t2)
         private var started = false
+        private var terminated = false
+
+        val whiteTimeRemaining get() = lw.timeRemaining
+        val blackTimeRemaining get() = lb.timeRemaining
+
         val sessionKey = MatchMaker.sessionKey // use the current global key
 
         var activeListener: MoveListener = MoveListener(); private set
@@ -160,26 +164,33 @@ object MatchMaker {
         var ongoing = true
         fun getGame(): ReadOnlyChessGame = game
 
+        fun isTerminated() = terminated
+
+        // only updates if currently active / in the match loop
         fun update() {
+            if (!started) throw IllegalStateException("Match not started. Cannot call update()")
             if (activeListener.isReadyToPop()) {
                 val move = activeListener.popMove() // do a check to see if the listener is okay to pop first
                 if (move != null) {
                     game.playMove(move)
                     val bonus = if (activeListener == lw) b1 else b2
                     activeListener.timeRemaining += bonus
-                    val wtr = String.format("%.3f", lw.timeRemaining / Config.SECOND_NANOS.toDouble())
-                    val btr = String.format("%.3f", lb.timeRemaining / Config.SECOND_NANOS.toDouble())
+                   // val wtr = String.format("%.3f", lw.timeRemaining / Config.SECOND_NANOS.toDouble())
+                    //val btr = String.format("%.3f", lb.timeRemaining / Config.SECOND_NANOS.toDouble())
                         //print(game.toFen() + "\r")
-                    print("Wtr: $wtr btr: $btr\n")
+
+                    //print("Wtr: $wtr btr: $btr\n")
                     switchTurn()
-                    }
+                }  // there are cases where nulls slip through. get to the bottom of this later
+                //                else {
+//                    throw IllegalStateException("null move?")
+//                }
             } else {
                 if (game.isOngoing() && activeListener.timed && !activeListener.hasTime()) when (game.turn) {
                     Color.WHITE ->  game.end(GameStatus.WIN_BLACK_TIMEOUT)
                     Color.BLACK ->  game.end(GameStatus.WIN_WHITE_TIMEOUT)
                 }
 
-                //println("game ended")
                 // terminate game via timeout
             }
 
@@ -206,26 +217,29 @@ object MatchMaker {
                 // begin the players
 
                     // abstract this into a block which abstracts the coroutine + while loop.
+                CoroutineScope(Dispatchers.Default).launch {
+                    while (!terminated) {
+                        val turnPlayer = if (game.turn == Color.WHITE) white else black
+                        if (activeListener.isAvailable()) turnPlayer.beginSearch(activeListener, game)
+                        if (!game.isOngoing()) {
+                            println(game.status)
+                        }
 
-                withRunning(game) {
-                   if (activeListener.isAvailable()) (if (game.turn == Color.WHITE) white else black).beginSearch(activeListener, game)
-                    if (!game.isOngoing()) {
-                        println(game.status)
+                        if (turnPlayer is HumanPlayerGui) delay(Config.DELAY_TIME_MILLIS) //else delay(1)
                     }
+                    println("match ended")
                 }
             }
         }
 
-
-        private inline fun withRunning(game: ChessGame, crossinline block: () -> Unit) {
-            CoroutineScope(Dispatchers.Default).launch {
-                while (game.isOngoing() && isValidKey(sessionKey)) {
-                    block()
-                    delay(Config.DELAY_TIME_MILLIS)
-                }
-                println("match ended")
-            }
+        fun stop() {
+            terminated = true
         }
+
+//
+//        private inline fun withRunning(game: ChessGame, block: () -> Unit) {
+//
+//        }
     }
 
 

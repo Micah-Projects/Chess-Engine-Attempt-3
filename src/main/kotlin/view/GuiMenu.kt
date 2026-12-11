@@ -9,6 +9,10 @@ import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.stage.Stage
+import model.ai.agents.HumanPlayerGui
+import model.ai.agents.RandomMover
+import model.board.Color
+import model.utils.FenString
 
 import kotlin.jvm.javaClass
 
@@ -23,6 +27,8 @@ class GuiMenu : Application() {
 
     @FXML
     fun startVsAI(e: ActionEvent) {
+        Config.dual = Config.getDual(RandomMover::class, HumanPlayerGui::class, randomizeColors = true, tc = 60L * Config.SECOND_NANOS)
+        Config.defaultFen = FenString.START_POSITION
         load(e)
     }
 

@@ -11,7 +11,7 @@ class RandomMover : Player() {
         color = team
     }
 
-    override fun search(listener: MatchMaker.Listener, game: ReadOnlyChessGame) {
+    override suspend fun search(listener: MatchMaker.Listener, game: ReadOnlyChessGame) {
         val moves = game.getMoves(color)
         if (moves.isNotEmpty()) {
             listener.take(moves.random())

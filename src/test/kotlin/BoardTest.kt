@@ -3,6 +3,7 @@ import model.board.Board
 import model.board.Piece
 import model.board.Piece.*
 import model.utils.Debug
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assertions.assertTrue
 
 import org.junit.jupiter.api.Test
@@ -11,9 +12,7 @@ import org.junit.jupiter.api.assertThrows
 
 import kotlin.random.Random
 import kotlin.random.nextULong
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
+
 
 /**
  * A class containing tests for [Board].

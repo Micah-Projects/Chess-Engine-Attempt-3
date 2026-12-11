@@ -1,14 +1,15 @@
 package controller
 
 import command.Command
-import command.MakeMove
 import command.PrintBoard
 import kotlinx.coroutines.*
 import kotlinx.coroutines.coroutineScope
+import model.ai.agents.HumanPlayerGui
 import model.board.Color
 import model.board.Piece
 import model.game.ChessGame
 import model.game.Game
+import model.game.ReadOnlyChessGame
 import model.matches.MatchMaker
 import model.movement.Moves
 import model.utils.FenString
@@ -18,7 +19,9 @@ import model.movement.literal
 import model.utils.square
 import model.movement.to
 import model.movement.BitBoardMoveGenerator
+import model.movement.Move
 import model.movement.MoveGenerator
+import model.utils.Stubs
 import view.GuiGame
 import view.GuiMenu
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -29,9 +32,12 @@ import kotlin.system.exitProcess
 
 fun main() = Controller.go(gui = true)
 
-object Controller : Features {
-    var game: ChessGame = Game()
+object Controller {
+    var match: MatchMaker.Match = Stubs.emptyMatch
+    val game: ReadOnlyChessGame  get() = match.getGame()
+
     var promotion: Piece.Type? = null
+    var guiMove: Move? = null
     private var tempFrom: Int = -1
     private var tempTo: Int = -1
     private var events = ConcurrentLinkedQueue<(Controller.() -> Unit)>()
@@ -44,32 +50,41 @@ object Controller : Features {
         events.add(callBack)
     }
 
-    override fun printBoard() {
+    fun printBoard() {
         commandQueue.add(PrintBoard(game.getBoard()))
     }
 
     fun resetMetadata() {
         MatchMaker.stopMatches()
-        game = Game()
-        GuiGame.viewGame(game)
+        GuiGame.viewMatch(Stubs.emptyMatch)
+        //GuiGame.orientation = Config.player1data.color
     }
 
+    private fun getMatch(fenString: FenString? = null): MatchMaker.Match {
+        val game: ChessGame = Game()
+        game.start(fenString ?: Config.defaultFen)
+        val white = if (Config.player1data.color == Color.WHITE) Config.player1data.player else Config.player2data.player
+        val black = if (Config.player1data.color == Color.BLACK) Config.player1data.player else Config.player2data.player
 
-    fun startGameWith(fen: FenString) {
-        events.add {
-            game = Game()
-            GuiGame.currentState = GuiGame.States.BOARD_STATE
-            GuiGame.viewGame(game)
-            game.start(fen)
-        }
+        val newMatch = MatchMaker.Match(
+            white,
+            black,
+            game,
+            Config.player1data.time,
+            Config.player2data.time
+        )
+        return newMatch
     }
 
-    override fun startNewGame() {
+    fun startNewGame(fenString: FenString? = null) {
         events.add {
-            game = Game()
+            resetMetadata()
+            Config.remakeDual()
+            guiMove = null
+            match = getMatch(fenString)
+            GuiGame.viewMatch(match)
             GuiGame.currentState = GuiGame.States.BOARD_STATE
-            GuiGame.viewGame(game)
-            game.start()
+            match.start()
         }
     }
 
@@ -77,12 +92,16 @@ object Controller : Features {
         exitProcess(0)
     }
 
-    override fun tryMove(from: square, to: square) {
+    fun tryMove(from: square, to: square) {
         events.add {
             if (validMoveCriteria(from, to)) {
                 makeMove(from, to)
+            } else {
+                GuiGame.clickedSquare = -1
             }
-            GuiGame.clickedSquare = -1
+          //  GuiGame.clickedSquare = -1
+        // was originally here when the controller dealt with the game and not matches, to prevent rubber banding
+            // it is pasted everywhere, it will be good to improve this in the future
         }
     }
 
@@ -100,13 +119,41 @@ object Controller : Features {
     }
 
     // for move calls coming from gui / user
+
+    // this method is currently doing 3 things.. [bad...]
+    // It checks if the move is from a gui player and their turn,
+    // gets prompts for a promotion if one isnt available
+    // makes the move
     private fun makeMove(from: square, to: square) {
+        val game = GuiGame.viewMatch.getGame()
         val p = game.getBoard().fetchPiece(from)
         val p2 = game.getBoard().fetchPiece(to)
         var moveAllowed = true
+
+        // maybe abstract this spaghetti
+        val playerColor: Color
+        val isGuiPlayer: Boolean
+        if (Config.player1data.player is HumanPlayerGui) {
+            playerColor = Config.player1data.color
+            isGuiPlayer = true
+        } else {
+            playerColor = Config.player2data.color
+            isGuiPlayer = Config.player2data.player is HumanPlayerGui
+        }
+
+        println(isGuiPlayer)
+        println(playerColor)
+
         if (!game.getMoves(p.color).any { it.from() == from && it.to() == to }) { /// maybe move this somewhere else...
+            GuiGame.clickedSquare = -1
             return
         }
+
+        // is the user playing and is it their turn? No? then the move attempt will fail
+        moveAllowed = game.turn == playerColor && isGuiPlayer
+
+        println(game.getMoves(Color.WHITE).count())
+        println(game.getMoves(Color.BLACK).count())
 
         if (p.isPawn() && Squares.rankOf(to) == p.color.promotionRank) {
             if (promotion == null) {
@@ -119,14 +166,49 @@ object Controller : Features {
 
         if (moveAllowed) {
             val pro = promotion ?: Piece.Type.PAWN
-            commandQueue.add(MakeMove(Moves.encode(p, from, to, pro, game.getBoard().fetchPiece(to).isNotEmpty()), game))
+            guiMove = Moves.encode(p, from, to, pro, game.getBoard().fetchPiece(to).isNotEmpty())
+           // commandQueue.add(MakeMove(Moves.encode(p, from, to, pro, game.getBoard().fetchPiece(to).isNotEmpty()), game))
+            // the above directly touches the game instance, however now we want the match handler to touch them only
+            println(guiMove?.literal())
             promotion = null
         }
     }
 
+    suspend fun awaitGuiMove(listener: MatchMaker.Listener?): Move? {
+        println("Looking for gui move...")
+        var i = 0;
+        while (guiMove == null && !GuiGame.viewMatch.isTerminated() && listener?.hasTime() ?: true ) {
+            // doesn't need to poll super fast
+            //delay(Config.GUI_TICK_RATE / 1_000_000L)
+
+
+
+
+            delay(25)
+            i++
+            if (i >= 200)  {
+                println("still looking...")
+                println("Move: " + guiMove?.literal())
+                println("game over?: ${GuiGame.viewMatch.isTerminated()} ")
+                println("more time left?: ${listener?.hasTime()}} ")
+                i = 0
+            }
+
+        /* wait */
+        }
+        println("Move found")
+        val move = guiMove
+        guiMove = null // possible to encounter race conditions? Player coroutine + controller thread set this
+//        events.add {
+//            guiMove = null
+//            //GuiGame.clickedSquare = -1
+//        } // could be too slow, causing the move to be returned multiple times before beign reset
+        return move
+    }
+    // going to need an entire overhaul, as match data now comes into play
     fun handleUndo() {
         events.add {
-            game.undoMove()
+            //game.undoMove()
 
 //            if (!history.isEmpty()) {
 //                val previous = history.pop()
@@ -146,7 +228,7 @@ object Controller : Features {
                 && game.getBoard().fetchPiece(start).isNotEmpty()
 
     //make private
-    override fun pollEvents() {
+    private fun pollEvents() {
         while (events.isNotEmpty()) {
             events.poll()?.invoke(this)
         }
@@ -162,6 +244,8 @@ object Controller : Features {
             }
         }
     }
+
+
 
     private fun flushCommands() {
         while (commandQueue.isNotEmpty()) {
@@ -182,6 +266,7 @@ object Controller : Features {
     // entry to the program
     fun go(gui: Boolean = true) {
         // testPerft5()
+       // benchGenSpeed()
         MatchMaker.initMatchThread()
         if (gui) thread(isDaemon = true) { javafx.application.Application.launch(GuiMenu::class.java) }
         while (true) {
@@ -267,7 +352,7 @@ object Controller : Features {
 
         val jobs = moves.map { move ->
             async(Dispatchers.Default) {
-                val gameCopy = root.clone()
+                val gameCopy = root.clone().start(FenString(root.toFen()))
                 gameCopy.playMove(move)
                 val count = perftRecurseSingleThread(gameCopy, depth - 1)
 

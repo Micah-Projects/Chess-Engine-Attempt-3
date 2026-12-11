@@ -2,8 +2,9 @@ package view
 
 
 import model.game.ReadOnlyChessGame
+import model.matches.MatchMaker
 
 interface View {
 
-    fun viewGame(game: ReadOnlyChessGame)
+    fun viewMatch(match: MatchMaker.Match)
 }

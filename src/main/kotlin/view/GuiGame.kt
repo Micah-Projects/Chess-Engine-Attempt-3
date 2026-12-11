@@ -8,6 +8,7 @@ import javafx.scene.Parent
 import javafx.scene.*
 import javafx.scene.canvas.Canvas
 import javafx.scene.canvas.GraphicsContext
+import javafx.scene.control.TextArea
 import javafx.scene.control.TextField
 import javafx.scene.image.Image
 import javafx.scene.paint.Color.*
@@ -20,13 +21,13 @@ import model.ai.agents.RandomMover
 import model.board.Color
 import model.utils.Squares
 import model.board.Piece
-import model.game.Game
 import model.game.ReadOnlyChessGame
 import model.matches.MatchMaker
 import model.utils.FenString
 import model.utils.square
 import model.movement.BitBoardMoveGenerator
 import model.movement.InlinedBitBoardMoveGenerator
+import model.utils.Stubs
 
 import kotlin.jvm.javaClass
 
@@ -34,6 +35,7 @@ import kotlin.jvm.javaClass
 class GuiGame  {
     companion object : View {
         private const val SQUARE_DIMENSION = 67.5
+        private lateinit var instance: GuiGame
 
         private val palette: Palette get() {
             return when (currentState) {
@@ -48,8 +50,9 @@ class GuiGame  {
             Squares.valueOf("d5")
         )
 
-        private var viewGame: ReadOnlyChessGame = Game() // place holding
-        private var viewMatch: MatchMaker.Match? = null
+
+        var viewMatch: MatchMaker.Match = Stubs.emptyMatch
+        private val viewGame: ReadOnlyChessGame get() = viewMatch.getGame() // place holding
         private var mouseX = -1.0
         private var mouseY = -1.0
 
@@ -62,14 +65,23 @@ class GuiGame  {
         var promoteColor = Color.WHITE
         var clickedSquare = -1
 
-        override fun viewGame(game: ReadOnlyChessGame) {
-            this.viewGame = game
+        override fun viewMatch(match: MatchMaker.Match) {
+            this.viewMatch = match
         }
 
         fun promptForPromotion(color: Color) {
             promoteColor = color
             currentState = States.PROMOTION_PROMPT
         }
+
+        fun logText(text: String) {
+            instance.log.text += text
+        }
+
+        fun clearLog() {
+            instance.log.text = ""
+        }
+
         private interface Palette {
             val darkSquare: javafx.scene.paint.Color
             val lightSquare: javafx.scene.paint.Color
@@ -93,6 +105,7 @@ class GuiGame  {
             }
         }
     }
+
     private val imageIndex = arrayOf(
         Image("Piece Images 2/White Pawn.png"),
         Image("Piece Images 2/White Knight.png"),
@@ -117,6 +130,8 @@ class GuiGame  {
     private lateinit var canvas: Canvas
     @FXML
     private lateinit var commandLine: TextField
+    @FXML
+    private lateinit var log: TextArea
 
     @FXML
     fun openMenu(e: ActionEvent) {
@@ -146,7 +161,7 @@ class GuiGame  {
             if (text.contains("perft")) {
                 val depth = text.split(" ")[1].toInt()
                 println("[depth $depth] from here: ${Controller.perftParallel(
-                    Controller.game,
+                    viewMatch.getGame().clone(),
                     depth,
                     trackBranches = text.split(" ").getOrNull(2) == "track"
                 )}")
@@ -175,7 +190,7 @@ class GuiGame  {
                 println("Fen: ${Controller.game.toFen()}")
             }
             if (text.contains("load fen")) {
-                Controller.startGameWith(FenString(text.split("\"")[1]))
+                Controller.startNewGame(FenString(text.split("\"")[1]))
                 println("Fen: ${Controller.game.toFen()}")
             }
             if (text.contains("count moves")) {
@@ -193,22 +208,23 @@ class GuiGame  {
                MatchMaker.stopMatches()
                 //  println(Controller.game.getBoard().hash.toString(2))
             }
-            if (text.contains("bm")) {
-                val g = viewGame.clone()
-                viewGame(g)
-                Controller.game = g
-                val timew: Long = 300L * Config.SECOND_NANOS
-                val timeb: Long = 300L * Config.SECOND_NANOS
-                val whiteBonus = 1_000_000L // 1 millis
-                val blackBonus = 1_000_000L // 1 millis
-                viewMatch = MatchMaker.Match(RandomMover(), RandomMover(), g, timew, timeb)
-                viewMatch?.start()
-            }
+//            if (text.contains("bm")) {
+//                val g = viewGame.clone()
+//                viewMatch(g)
+//                Controller.game = g
+//                val timew: Long = 300L * Config.SECOND_NANOS
+//                val timeb: Long = 300L * Config.SECOND_NANOS
+//                val whiteBonus = 1_000_000L // 1 millis
+//                val blackBonus = 1_000_000L // 1 millis
+//                viewMatch = MatchMaker.Match(RandomMover(), RandomMover(), g, timew, timeb)
+//                viewMatch?.start()
+//            }
         }
     }
 
     @Override
     fun initialize() {
+        instance = this
         paintBrush = canvas.graphicsContext2D
         val refreshRate = object : AnimationTimer() {
             private var lastUpdate = 0L
@@ -297,6 +313,10 @@ class GuiGame  {
         renderSquares()
         renderSquareVisuals()
         renderPieces()
+        GuiGame.clearLog()
+        GuiGame.logText(
+            "Wtr: ${String.format("%.1f", viewMatch.whiteTimeRemaining / Config.SECOND_NANOS.toDouble())}\n" +
+                    " btr: ${String.format("%.1f", viewMatch.blackTimeRemaining / Config.SECOND_NANOS.toDouble())}\n")
     }
 
     private fun drawSquare(file: Int, rank: Int) {

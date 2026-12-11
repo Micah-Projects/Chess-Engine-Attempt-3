@@ -7,10 +7,10 @@ import model.movement.Move
 
 abstract class Player {
     abstract fun prepareContext(game: ReadOnlyChessGame, team: Color, tc: Long?) // passes the agent some data to process before the start
-    abstract fun search(listener: MatchMaker.Listener, game: ReadOnlyChessGame) // blocks the co-routine
+    abstract suspend fun search(listener: MatchMaker.Listener, game: ReadOnlyChessGame) // blocks the co-routine
 
 
-    fun beginSearch(listener: MatchMaker.Listener, game: ReadOnlyChessGame) {
+    suspend fun beginSearch(listener: MatchMaker.Listener, game: ReadOnlyChessGame) {
         search(listener, game)
         listener.finalizeMove()
     }
