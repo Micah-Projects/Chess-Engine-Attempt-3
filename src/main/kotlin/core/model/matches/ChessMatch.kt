@@ -8,6 +8,7 @@ interface ChessMatch {
     val game: ReadOnlyChessGame
     val p1: Player
     val p2: Player
+    val running: Boolean
     suspend fun run()
 
 }

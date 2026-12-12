@@ -1,17 +1,16 @@
 package model.game
 
+import core.model.game.GameSnapshot
 import model.board.Board
 import model.board.ReadOnlyChessBoard
 import model.board.ChessBoard
 import model.board.Color
 import model.utils.FenString
 import model.utils.Squares
-import model.movement.isCapture
 import model.movement.literal
 import model.movement.Move
 import model.movement.movingPiece
 import model.board.CastleRights
-import model.board.Piece
 import model.movement.InlinedBitBoardMoveGenerator
 import model.movement.MoveGenerator
 import model.movement.to
@@ -29,19 +28,10 @@ class Game : ChessGame {        // maybe make a new class called "CommandedGame"
     override var halfMoveClock: Int private set
     override var winner: Color? = null ;private set
     override var turn: Color private set
-    private val history: Stack<UndoInfo> = Stack()
+    override val history get() = hst.toList()
+    private val hst: Stack<GameSnapshot> = Stack()
 
-    private class UndoInfo(
-        val board: ChessBoard,
-        val started: Boolean,
-        val turn: Color,
-        val plies: Int,
-        val repCount: Int,
-        val hmClock: Int,
-        val status: GameStatus,
-        val winner: Color?,
-        val moves: List<Move>
-    )
+
 
 
     constructor(mg: MoveGenerator = InlinedBitBoardMoveGenerator()) {
@@ -94,9 +84,9 @@ class Game : ChessGame {        // maybe make a new class called "CommandedGame"
     }
 
     override fun undoMove(): ChessGame {
-        if (history.isEmpty()) return this
-        val previous = history.pop()
-        this.board = previous.board // assuming a copy was stored in the history and not a shared reference
+        if (hst.isEmpty()) return this
+        val previous = hst.pop()!!
+        this.board = previous.board // assuming a copy was stored in the hst and not a shared reference
         this.turn = previous.turn
         this.halfMoveClock = previous.hmClock
         this.plies = previous.plies
@@ -145,7 +135,7 @@ class Game : ChessGame {        // maybe make a new class called "CommandedGame"
             "Cannot play move. Game status is: $status. To avoid this issue, use isOver()"
         }
         if (move !in validMoves) throw IllegalArgumentException("Move ${move.literal()} is invalid.")
-        history.push(UndoInfo(board.toMutable(), started, turn, plies, repetitionCount, halfMoveClock, status, winner, validMoves.toList()))
+        hst.push(GameSnapshot(board.toMutable(), started, turn, plies, repetitionCount, halfMoveClock, status, winner, validMoves.toList(), move))
 
         if (board.fetchPiece(move.to()).isNotEmpty() || move.movingPiece().isPawn()) halfMoveClock =
             0 else halfMoveClock++ // issues with captures resetting clock

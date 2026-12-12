@@ -1,15 +1,11 @@
 package model.game
 
+import core.model.game.GameSnapshot
 import model.board.ReadOnlyChessBoard
 import model.board.Color
 import model.movement.Move
 
 interface ReadOnlyChessGame {
-
-    /**
-     * Returns whether the game is over.
-     */
-    fun isOngoing(): Boolean
 
     /**
      * Returns the current status of the game.
@@ -43,6 +39,11 @@ interface ReadOnlyChessGame {
     val turn: Color
 
     /**
+     * A history of the game at each step.
+     */
+    val history: List<GameSnapshot>
+
+    /**
      * Returns the possible moves of the given color. If this method is called on a color, and it's not their turn,
      * this method should return an empty list.
      */
@@ -53,6 +54,11 @@ interface ReadOnlyChessGame {
      * a mutable instance.
      */
     fun getBoard(): ReadOnlyChessBoard
+
+    /**
+     * Returns whether the game is over.
+     */
+    fun isOngoing(): Boolean
 
     /**
      * Returns a complete fen-string representing this game.

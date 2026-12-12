@@ -30,6 +30,7 @@ import model.utils.square
 import model.movement.BitBoardMoveGenerator
 import model.movement.InlinedBitBoardMoveGenerator
 import model.movement.from
+import model.movement.movingPiece
 import model.movement.to
 import model.utils.Stubs
 
@@ -93,6 +94,7 @@ class GuiGame  {
             val lightSquare: javafx.scene.paint.Color
             val blueHighlight: javafx.scene.paint.Color
             val redHighlight: javafx.scene.paint.Color
+            val yellowHighlight: javafx.scene.paint.Color
         }
         private object Palettes {
 
@@ -100,7 +102,8 @@ class GuiGame  {
                 override val darkSquare =  web("#D5AB6D")
                 override val lightSquare = web("#E9D4B4")
                 override val blueHighlight = web("#7DAFB5", 0.61)
-                override val redHighlight = web("#d91c1c", 0.55)
+                override val redHighlight = web("#d10000", 0.47)
+                override val yellowHighlight = web("#F5E000", 0.31)
             }
 
             val prompt = object : Palette {
@@ -108,6 +111,7 @@ class GuiGame  {
                 override val lightSquare = web("#E9D4B4").darker()
                 override val blueHighlight = web("#7DAFB5", 0.61).darker()
                 override val redHighlight = web("#d91c1c", 0.55).darker()
+                override val yellowHighlight = web("#F5E000", 0.31).darker()
             }
         }
     }
@@ -260,7 +264,7 @@ class GuiGame  {
                 }
 
                 States.PROMOTION_PROMPT -> {
-
+                    clickedSquare = -1
                 }
             }
         }
@@ -295,8 +299,8 @@ class GuiGame  {
                             Squares.asText(s) == "e5" -> Controller.promotionEvent(Piece.Type.ROOK)
                             Squares.asText(s) == "e4" -> Controller.promotionEvent(Piece.Type.KNIGHT)
                             Squares.asText(s) == "d4" -> Controller.promotionEvent(Piece.Type.BISHOP)
-                            else -> Controller.callBack { currentState = States.BOARD_STATE }
                         }
+                        currentState = States.BOARD_STATE
                     }
                 }
             }
@@ -346,7 +350,6 @@ class GuiGame  {
             for (file in 0 until Squares.NUM_FILES) {
                 val sq = Squares.fromFileRank(file, rank)
                 // Set square colors
-
                 paintBrush.fill = when ((file + rank) % 2) {
                     0 -> palette.darkSquare
                     else -> palette.lightSquare
@@ -359,7 +362,25 @@ class GuiGame  {
                     drawSquare(file, rank) //
                 }
 
-                if (sq == checkSquare) {
+                val latestSnapshot = viewMatch.game.history.lastOrNull() ?: continue
+                val recent = latestSnapshot.movePlayed
+
+                // use game history
+                if (sq == recent.from() || sq == recent.to()) {
+                    paintBrush.fill = palette.yellowHighlight
+                    drawSquare(file, rank)
+                }
+                // will just leave this wire-splitter here for now while i figure out where to properly pull it from
+                val m = InlinedBitBoardMoveGenerator()
+                val color = recent.movingPiece().color
+                m.generateMoves(viewMatch.game.getBoard(), color.enemy)
+                val k = viewMatch.game.getBoard()
+                    .fetchPieceBitBoard(Piece.from(Piece.Type.KING, color.enemy))
+                    .countTrailingZeroBits()
+
+                // - - - - - -
+                // use game history
+                if (sq == k && m.isKingInCheck()) {
                     paintBrush.fill = palette.redHighlight
                     drawSquare(file, rank) //
                 }

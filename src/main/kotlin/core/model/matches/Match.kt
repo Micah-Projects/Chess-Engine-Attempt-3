@@ -15,7 +15,7 @@ import model.utils.FenString
 import kotlin.time.Duration.Companion.nanoseconds
 
 class Match(override val p1: Player, override val p2: Player, val fen: FenString = FenString()) : ChessMatch {
-    private var running = false
+    override var running = false; private set
     private val listener = Listener()
     private var chessGame = Game()
     override val game: ReadOnlyChessGame get() = chessGame

@@ -94,8 +94,8 @@ object Controller {
         val p1_color = Color.from(coin)
         val p2_color = p1_color.enemy
 
-        val t1 = Timer(4L * Config.SECOND_NANOS)
-        val t2 = Timer(4L * Config.SECOND_NANOS)
+        val t1 = Timer(120L * Config.SECOND_NANOS)
+        val t2 = Timer(120L * Config.SECOND_NANOS)
 
         val p1 = Config.PLAYER_1.call(p1_color, t1)
         val p2 = Config.PLAYER_2.call(p2_color, t2)
@@ -195,8 +195,8 @@ object Controller {
         }
 
 
-        println(game.getMoves(Color.WHITE).count())
-        println(game.getMoves(Color.BLACK).count())
+//        println(game.getMoves(Color.WHITE).count())
+//        println(game.getMoves(Color.BLACK).count())
 
         if (p.isPawn() && Squares.rankOf(to) == p.color.promotionRank) {
             if (promotion == null) {
@@ -214,7 +214,7 @@ object Controller {
             pendingMove.complete(move)
            // commandQueue.add(MakeMove(Moves.encode(p, from, to, pro, game.getBoard().fetchPiece(to).isNotEmpty()), game))
             // the above directly touches the game instance, however now we want the match handler to touch them only
-            println(move.literal())
+           // println(move.literal())
             promotion = null
         }
     }
