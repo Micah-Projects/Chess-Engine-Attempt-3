@@ -1,6 +1,8 @@
 package core.view
 import core.Config
 import core.controller.Controller
+import core.controller.Controller.game
+import core.model.matches.ChessMatch
 import javafx.animation.AnimationTimer
 import javafx.event.ActionEvent
 import javafx.fxml.FXML
@@ -22,11 +24,13 @@ import model.board.Color
 import model.utils.Squares
 import model.board.Piece
 import model.game.ReadOnlyChessGame
-import model.matches.MatchMaker
+
 import model.utils.FenString
 import model.utils.square
 import model.movement.BitBoardMoveGenerator
 import model.movement.InlinedBitBoardMoveGenerator
+import model.movement.from
+import model.movement.to
 import model.utils.Stubs
 
 import kotlin.jvm.javaClass
@@ -51,8 +55,8 @@ class GuiGame  {
         )
 
 
-        var viewMatch: MatchMaker.Match = Stubs.emptyMatch
-        private val viewGame: ReadOnlyChessGame get() = viewMatch.getGame() // place holding
+        var viewMatch: ChessMatch = Stubs.emptyMatch
+        private val viewGame: ReadOnlyChessGame get() = viewMatch.game // place holding
         private var mouseX = -1.0
         private var mouseY = -1.0
 
@@ -60,13 +64,15 @@ class GuiGame  {
 
         var moveHighlights = setOf<Int>()
         var checkSquare = -1
-        var orientation = Color.WHITE
+
+        @Volatile var orientation = Color.WHITE
         var currentState: States = States.BOARD_STATE
         var promoteColor = Color.WHITE
         var clickedSquare = -1
 
-        override fun viewMatch(match: MatchMaker.Match) {
+        override fun viewMatch(match: ChessMatch) {
             this.viewMatch = match
+
         }
 
         fun promptForPromotion(color: Color) {
@@ -161,7 +167,7 @@ class GuiGame  {
             if (text.contains("perft")) {
                 val depth = text.split(" ")[1].toInt()
                 println("[depth $depth] from here: ${Controller.perftParallel(
-                    viewMatch.getGame().clone(),
+                    viewMatch.game.clone(),
                     depth,
                     trackBranches = text.split(" ").getOrNull(2) == "track"
                 )}")
@@ -205,7 +211,7 @@ class GuiGame  {
               //  println(Controller.game.getBoard().hash.toString(2))
             }
             if (text.contains("stop matches")) {
-               MatchMaker.stopMatches()
+
                 //  println(Controller.game.getBoard().hash.toString(2))
             }
 //            if (text.contains("bm")) {
@@ -221,6 +227,7 @@ class GuiGame  {
 //            }
         }
     }
+
 
     @Override
     fun initialize() {
@@ -248,7 +255,8 @@ class GuiGame  {
             when (currentState) {
                 States.BOARD_STATE -> {
                     clickedSquare = getSquareFromScreen(e.x, e.y)
-                    Controller.updateHighlights(clickedSquare)
+                    //Controller.updateHighlights(clickedSquare)
+                    moveHighlights = game.getMoves(game.turn).filter { it.from() == clickedSquare }.map { it.to()}.toSet()
                 }
 
                 States.PROMOTION_PROMPT -> {
@@ -269,7 +277,8 @@ class GuiGame  {
 
                 States.BOARD_STATE -> {
                     val endSquare = getSquareFromScreen(e.x, e.y)
-                    Controller.clearHighlights()
+                    //Controller.clearHighlights()
+                    moveHighlights = setOf()
                     Controller.tryMove(clickedSquare, endSquare)
                 }
 
@@ -278,13 +287,14 @@ class GuiGame  {
                    // val s = orient(getSquareFromScreen(e.x, e.y))
                     val s = getSquareFromScreen(e.x, e.y)
                     if (s == -1) {
-                        Controller.callBack { currentState = States.BOARD_STATE }
+                        currentState = States.BOARD_STATE
+                       //Controller.callBack { currentState = States.BOARD_STATE }
                     } else {
                         when {
-                            Squares.asText(s) == "d5" -> Controller.callBack { promotion = Piece.Type.QUEEN }
-                            Squares.asText(s) == "e5" -> Controller.callBack { promotion = Piece.Type.ROOK }
-                            Squares.asText(s) == "e4" -> Controller.callBack { promotion = Piece.Type.KNIGHT }
-                            Squares.asText(s) == "d4" -> Controller.callBack { promotion = Piece.Type.BISHOP }
+                            Squares.asText(s) == "d5" -> Controller.promotionEvent(Piece.Type.QUEEN)
+                            Squares.asText(s) == "e5" -> Controller.promotionEvent(Piece.Type.ROOK)
+                            Squares.asText(s) == "e4" -> Controller.promotionEvent(Piece.Type.KNIGHT)
+                            Squares.asText(s) == "d4" -> Controller.promotionEvent(Piece.Type.BISHOP)
                             else -> Controller.callBack { currentState = States.BOARD_STATE }
                         }
                     }
@@ -315,8 +325,8 @@ class GuiGame  {
         renderPieces()
         GuiGame.clearLog()
         GuiGame.logText(
-            "Wtr: ${String.format("%.1f", viewMatch.whiteTimeRemaining / Config.SECOND_NANOS.toDouble())}\n" +
-                    " btr: ${String.format("%.1f", viewMatch.blackTimeRemaining / Config.SECOND_NANOS.toDouble())}\n")
+            "P1 Time: ${String.format("%.2f", viewMatch.p1.timer.nanosRemaining() / Config.SECOND_NANOS.toDouble())}\n" +
+                    "P2 Time: ${String.format("%.2f", viewMatch.p2.timer.nanosRemaining() / Config.SECOND_NANOS.toDouble())}\n")
     }
 
     private fun drawSquare(file: Int, rank: Int) {
@@ -415,12 +425,13 @@ class GuiGame  {
     }
 
     private fun orient(file: Int, rank: Int): Pair<Int, Int> {
-        return if (orientation == Color.WHITE)  Pair(file,  7 - rank) else Pair(file, rank)
+        val square = orient(Squares.fromFileRank(file, rank))
+        return Pair(Squares.fileOf(square), Squares.rankOf(square))
     }
     private fun orient(square: square): square {
         val rank = Squares.rankOf(square)
         val file = Squares.fileOf(square)
-       return if (orientation == Color.WHITE)  Squares.fromFileRank(file,  7 - rank) else square
+       return if (orientation == Color.WHITE)  Squares.fromFileRank(file,  7 - rank) else Squares.fromFileRank(7 - file, rank)
     }
 
     // lenience represents how exact the position has to be to return the square

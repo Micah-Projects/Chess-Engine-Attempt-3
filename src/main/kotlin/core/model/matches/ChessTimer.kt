@@ -6,8 +6,6 @@ interface ChessTimer {
 
     fun off()
 
-    fun update()
-
     fun hasTime(): Boolean
 
     fun outOfTime(): Boolean

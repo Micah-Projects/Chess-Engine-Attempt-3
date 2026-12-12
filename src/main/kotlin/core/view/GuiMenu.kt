@@ -2,6 +2,8 @@ package core.view
 
 import core.Config
 import core.controller.Controller
+import core.players.GuiPlayer
+import core.players.RandomBot
 import javafx.application.Application
 import javafx.event.ActionEvent
 import javafx.fxml.FXML
@@ -10,9 +12,6 @@ import javafx.scene.Node
 import javafx.scene.Parent
 import javafx.scene.Scene
 import javafx.stage.Stage
-import model.ai.agents.HumanPlayerGui
-import model.ai.agents.RandomMover
-import model.utils.FenString
 
 import kotlin.jvm.javaClass
 
@@ -27,18 +26,22 @@ class GuiMenu : Application() {
 
     @FXML
     fun startVsAI(e: ActionEvent) {
-        Config.dual = Config.getDual(RandomMover::class, HumanPlayerGui::class, randomizeColors = true, tc = 60L * Config.SECOND_NANOS)
-        Config.defaultFen = FenString.START_POSITION
+        Config.p1 = GuiPlayer::class
+        Config.p2 = RandomBot::class
         load(e)
     }
 
     @FXML
     fun aIVsAI(e: ActionEvent) {
+        Config.p1 = RandomBot::class
+        Config.p2 = RandomBot::class
         load(e)
     }
 
     @FXML
     fun playerVsPlayer(e: ActionEvent) {
+        Config.p1 = GuiPlayer::class
+        Config.p2 = GuiPlayer::class
         load(e)
     }
 
@@ -61,7 +64,4 @@ class GuiMenu : Application() {
         primaryStage?.show()
     }
 
-//    override fun viewBoard(board: ChessBoard) {
-//        // Do nothing
-//    }
 }

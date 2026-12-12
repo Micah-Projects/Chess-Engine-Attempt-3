@@ -2,81 +2,57 @@ package core.model.matches
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import model.ai.agents.Player
+import model.board.Color
 import model.game.Game
 import model.game.GameStatus
 import model.game.ReadOnlyChessGame
 import model.utils.FenString
+import kotlin.time.Duration.Companion.nanoseconds
 
-class Match(private val p1: Player, private val p2: Player, val fen: FenString) : ChessMatch {
+class Match(override val p1: Player, override val p2: Player, val fen: FenString = FenString()) : ChessMatch {
     private var running = false
     private val listener = Listener()
     private var chessGame = Game()
-    override val game: ReadOnlyChessGame = chessGame
+    override val game: ReadOnlyChessGame get() = chessGame
 
     init {
-        if (p1.color == p2.color) throw IllegalArgumentException("Players cannot have the same color.")
+        require(p1.color != p2.color) { "Players cannot have the same color." }
     }
 
-    override fun run() {
+    override suspend fun run() {
+        if (running) return
+        running = true
         // start the game and get the player
-        chessGame = Game()
         chessGame.start(fen)
-
 
         while (chessGame.isOngoing()) {
             listener.reset() // prepare move listener
             val player = if (p1.color == chessGame.turn) p1 else p2 // set the player
 
+           // println("Match: active timer: ${player.color}")
             player.timer.on() // begin their timer and search for their move
-            val job = CoroutineScope(Dispatchers.Default).launch {
-                player.search(chessGame, listener)
-            }
-
-            // while we wait for the player's move, tick the timer
-            while (listener.isWaiting() && player.timer.hasTime()) {
-                player.timer.update()
-            }
-            player.timer.off()
-
-            // in the event that the player told us they were done
-            if (listener.doneWaiting()) {
-                val move = listener.get()
-                if (move == null) {
-                    // no move submitted, treat it as a timeout
-                    chessGame.end(GameStatus.timeout(player.color))
-                    return
+            val move = try {
+                withTimeoutOrNull(player.timer.nanosRemaining().nanoseconds) {
+                    player.search(chessGame, listener)
+                    listener.get()
                 }
-                chessGame.playMove(move) // play the move and repeat
-                continue
+            } finally {
+                player.timer.off()
             }
 
-            if (player.timer.outOfTime()) {
-                job.cancel()
+            if (move == null) {
+                // no move submitted, treat it as a timeout
                 chessGame.end(GameStatus.timeout(player.color))
+                break
             }
-
+            chessGame.playMove(move)
         }
-
+        // println("Match: Game over: ${game.status}")
     }
-
-
-
-    fun update() {}
-    fun reset() {}
-
-
-
-
-
-
-
-    // P1 color, timer, listener
-    // P2 color, timer, listener
-
-
-
-
 
 }

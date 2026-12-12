@@ -1,10 +1,11 @@
 package core.view
 
 
-import model.game.ReadOnlyChessGame
-import model.matches.MatchMaker
+import core.model.matches.ChessMatch
+
+
 
 interface View {
 
-    fun viewMatch(match: MatchMaker.Match)
+    fun viewMatch(match: ChessMatch)
 }

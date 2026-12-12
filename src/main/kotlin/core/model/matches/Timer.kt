@@ -1,11 +1,12 @@
 package core.model.matches
 
+import kotlin.math.max
 
 
 class Timer(val initialTimeNanos: Long, bonusNanos: Long = 0) : ChessTimer {
-    private var time = initialTimeNanos
-    private var running: Boolean = false
-    private var lastUpdate: Long = -1
+    @Volatile private var time = initialTimeNanos
+    @Volatile private var running: Boolean = false
+    @Volatile private var lastUpdate: Long = -1
     private var bonus = bonusNanos
 
     override fun on() {
@@ -15,29 +16,23 @@ class Timer(val initialTimeNanos: Long, bonusNanos: Long = 0) : ChessTimer {
     }
 
     override fun off() {
-        running = false
-    }
-
-    // calculate the elapsed time, reduce it from our timer, and shut off if done
-    override fun update() {
         if (!running) return
         val now = System.nanoTime()
         val elapsed = now - lastUpdate
-
         time -= elapsed
-        if (hasTime()) {
-           time += bonus
-        }  else {
-            off()
-        }
+        if (hasTime()) time += bonus else time = 0
         lastUpdate = now
+
+        running = false
     }
 
     override fun hasTime(): Boolean = time > 0
     override fun outOfTime(): Boolean = time <= 0
 
     override fun nanosRemaining(): Long {
-        return time
+        val elapsed = System.nanoTime() - lastUpdate
+        val remaining = if (running) (time - elapsed) else time
+        return max(0L, remaining)
     }
 
     override fun bonus(): Long = bonus

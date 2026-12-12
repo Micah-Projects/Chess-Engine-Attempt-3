@@ -4,8 +4,8 @@ import model.movement.Move
 
 interface MoveListener {
     fun put(move: Move)
-    fun get(): Move?
     fun done()
+    fun get(): Move?
     fun reset()
 
     fun isWaiting(): Boolean

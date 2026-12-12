@@ -3,12 +3,17 @@ package core.model.matches
 import model.movement.Move
 
 class Listener : MoveListener {
-    private var move: Move? = null
-    private var done = false
+    @Volatile private var move: Move? = null
+    @Volatile private var done = false
 
 
     override fun put(move: Move) {
+        if (done) throw IllegalStateException("Cannot put move into listener. Listener is marked done.")
         this.move = move
+    }
+
+    override fun done() {
+        done = true
     }
 
     override fun get(): Move? {
@@ -16,9 +21,6 @@ class Listener : MoveListener {
         return move
     }
 
-    override fun done() {
-        done = true
-    }
 
     override fun reset() {
         done = false
